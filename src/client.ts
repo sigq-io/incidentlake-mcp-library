@@ -283,11 +283,13 @@ export const api = {
       body: '{}',
     }),
 
-  reopenIncident: (id: string, opts?: IncludeDrillsOpts) =>
-    apiRequest<IncidentDetail>(withIncludeDrills(`/v1/incidents/${id}/reopen`, opts?.includeDrills), {
-      method: 'POST',
-      body: '{}',
-    }),
+  reopenIncident: (id: string, reason: string, opts?: IncludeDrillsOpts) =>
+    apiRequest<IncidentDetail>(
+      withIncludeDrills(`/v1/incidents/${id}/reopen`, opts?.includeDrills),
+      { method: 'POST', body: JSON.stringify({ reason }) },
+      // A replay after a lost response would answer "already ongoing" for a reopen that worked.
+      0,
+    ),
 
   deleteIncident: (id: string, opts?: IncludeDrillsOpts) =>
     apiRequest<{ id: string; deleted: boolean }>(
