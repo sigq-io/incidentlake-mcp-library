@@ -482,6 +482,88 @@ export const incidentResponseTools: ApiToolDefinition[] = [
     },
   },
   {
+    name: 'add_incident_rbac_tags',
+    description:
+      'Add RBAC (access control) tags to an incident and keep the ones it has. Tags control who can see it. Unknown tag ids are rejected and nothing changes. Returns all tags now set.',
+    method: 'POST',
+    path: '/v1/incidents/{incidentId}/rbac-tags',
+    query: ['includeDrills'],
+    // Can take access away from members who could see the incident before.
+    destructive: true,
+    input: { incidentId, includeDrills, tagIds: uuidArray('RBAC tag UUIDs from list_rbac_tags') },
+  },
+  {
+    name: 'remove_incident_rbac_tags',
+    description:
+      'Remove only the listed RBAC (access control) tags from an incident and keep the others. Returns the tags still set.',
+    method: 'DELETE',
+    path: '/v1/incidents/{incidentId}/rbac-tags',
+    query: ['includeDrills'],
+    input: { incidentId, includeDrills, tagIds: uuidArray('RBAC tag UUIDs to remove') },
+  },
+  {
+    name: 'set_incident_parent',
+    description:
+      'Merge an incident into a parent incident. The child becomes "merged" and read-only. The hierarchy is one level deep, so remove the current parent before setting another.',
+    method: 'PUT',
+    path: '/v1/incidents/{incidentId}/parent',
+    query: ['includeDrills'],
+    input: {
+      incidentId,
+      includeDrills,
+      parentId: z.string().uuid().describe('UUID of the incident to merge into'),
+    },
+  },
+  {
+    name: 'remove_incident_parent',
+    description: 'Separate a merged incident from its parent, which sets it back to ongoing.',
+    method: 'DELETE',
+    path: '/v1/incidents/{incidentId}/parent',
+    query: ['includeDrills'],
+    input: { incidentId, includeDrills },
+  },
+  {
+    name: 'bulk_update_incidents',
+    description:
+      'Change up to 100 incidents in one request. Operations run in order and each succeeds or fails on its own, so check "success" on every result.',
+    method: 'POST',
+    path: '/v1/incidents/bulk',
+    query: ['includeDrills'],
+    destructive: true,
+    input: {
+      includeDrills,
+      operations: z
+        .array(
+          z.object({
+            incidentId,
+            action: z.enum([
+              'resolve',
+              'reopen',
+              'set_parent',
+              'add_tags',
+              'remove_tags',
+              'add_rbac_tags',
+              'remove_rbac_tags',
+            ]),
+            reason: z.string().max(2000).optional().describe('Required for reopen'),
+            parentId: z
+              .string()
+              .uuid()
+              .nullable()
+              .optional()
+              .describe('Required for set_parent; null removes the parent'),
+            tags: z.array(z.string()).optional().describe('Required for add_tags and remove_tags'),
+            tagIds: z
+              .array(z.string().uuid())
+              .optional()
+              .describe('RBAC tag UUIDs; required for add_rbac_tags and remove_rbac_tags'),
+          }),
+        )
+        .min(1)
+        .max(100),
+    },
+  },
+  {
     name: 'list_incident_netbox_targets',
     description:
       'List the NetBox hardware (devices, interfaces and their peers) recorded as affected by an incident, with source and confidence.',

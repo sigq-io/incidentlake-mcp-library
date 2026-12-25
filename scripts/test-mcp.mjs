@@ -474,7 +474,7 @@ async function main() {
     });
 
     await test('reopen_incident', async () => {
-      return parseContent(await callTool(mcpProcess, 'reopen_incident', { incidentId }));
+      return parseContent(await callTool(mcpProcess, 'reopen_incident', { incidentId, reason: 'MCP test run' }));
     });
 
     await test('delete_incident (cleanup)', async () => {
